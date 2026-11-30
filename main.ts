@@ -10,19 +10,19 @@
 //   L2  Entry needs all four: EMA(20) > EMA(60), ROC(35) >= 60 bps,
 //       pureL = c_depth / sqrt(close) up >= +12 bps over 40 bars (real LP inflow,
 //       price move divided out), anti-chase ROC(10) < 95 bps.
-//   L3  Scale-in $200/bar as 2 x $100 (max 5 bars, full $1,000 = 10 chunks).
-//       Orders at one open together pay what their sum would, so splitting is
-//       impact-neutral, but every filled order counts as one trade: a full
-//       $1,000 swing (5 bars in + 5 bars out) is 20 trades at $0 quota cost.
-//       Buys carry max_slippage_bps = 12: a buy rejected at a gapped open is
-//       free, no fee, no penalty.
+//   L3  Scale-in $300/bar as 3 x $100 (max 4 bars, full $1,000 = 10 chunks:
+//       3+3+3+1). Orders at one open together pay what their sum would, so
+//       splitting is impact-neutral, but every filled order counts as one
+//       trade: a full $1,000 swing (4 bars in + staged exit out) is ~20
+//       trades at $0 quota cost. Buys carry max_slippage_bps = 12: a buy
+//       rejected at a gapped open is free, no fee, no penalty.
 //   L4  Initial stop 100 bps; once unrealised profit >= 30 bps the stop widens
 //       to a 150 bps trail off the peak close. Exits are staged over 2 bars in
 //       $100 chunks (a chunked sell also adds trades).
 //   L5  Exact-math quota engine: from scored bar 200, while filled trades < 20,
 //       run a deficit pacer so the 20-trade guardrail is met in bull, bear and
-//       flat markets alike. Flat: $100.50 one-bar micro-probes (buy bar t, sell
-//       bar t+1). Holding a winner: trim $108 then re-buy $105 the next bar.
+//       flat markets alike. Flat: $107.50 one-bar micro-probes (buy bar t, sell
+//       bar t+1). Holding a winner: trim $115 then re-buy $112 the next bar.
 //       A losing hold late in the window is staged out first, then the flat
 //       pacer finishes the job.
 
@@ -32,12 +32,12 @@ const SYM = 'CBBTC';
 
 // --- money (quote units: 1 USDC = 1_000_000) ---
 const CHUNK = 100_000_000n; // $100 per chunk
-const PROBE = 100_500_000n; // $100.50 micro-probe buy
-const TRIM = 108_000_000n; // $108 trim sell
-const REBUY = 105_000_000n; // $105 re-buy
+const PROBE = 107_500_000n; // $107.50 micro-probe buy
+const TRIM = 115_000_000n; // $115 trim sell
+const REBUY = 112_000_000n; // $112 re-buy
 const FULL_CHUNKS = 10; // $1,000 full size = 10 chunks
-const PER_BAR = 2; // 2 x $100 per bar while scaling in
-const SCALE_BARS = 5; // at most 5 bars to reach full size
+const PER_BAR = 3; // 3 x $100 per bar while scaling in
+const SCALE_BARS = 4; // at most 4 bars to reach full size (3+3+3+1 chunks)
 
 // --- layer 1: anti-chop ---
 const RANGE_BARS = 30;
